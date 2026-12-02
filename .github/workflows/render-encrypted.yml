@@ -4,8 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: neutral or full
+        description: Render stage
         required: true
+        type: choice
+        options:
+          - neutral
+          - full
+          - ids
+          - repair
+          - export
         default: full
       samples:
         description: Cycles samples per beauty frame
@@ -24,8 +31,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
+      RENDER_STAGE: ${{ inputs.stage }}
+      RENDER_SAMPLES: ${{ inputs.samples }}
       PAYLOAD_KEY: ${{ secrets.LIERI_PAYLOAD_KEY }}
     steps:
+      - name: Validate render inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RENDER_STAGE" in neutral|full|ids|repair|export) ;; *) echo "Invalid render stage" >&2; exit 2 ;; esac
+          if ! [[ "$RENDER_SAMPLES" =~ ^[1-9][0-9]{0,3}$ ]] || (( RENDER_SAMPLES > 4096 )); then
+            echo "Render samples must be an integer from 1 to 4096" >&2
+            exit 2
+          fi
+
       - uses: actions/checkout@v4
 
       - name: Decrypt private payload in ephemeral runner
@@ -60,34 +79,34 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf work/rig_frames-cloud
-          if [ "${{ inputs.stage }}" = export ]; then
+          if [ "$RENDER_STAGE" = export ]; then
             mkdir work/rig_frames-cloud
             cp private/reuse/manifest.json work/rig_frames-cloud/render-manifest.json
             exit 0
           fi
           ./blender/blender --background --factory-startup --threads 4 \
             --python work/rig/build_master.py -- --no-render
-          if [ "${{ inputs.stage }}" = neutral ]; then
+          if [ "$RENDER_STAGE" = neutral ]; then
             ./blender/blender --background work/rig/lieri.blend --threads 4 \
-              --python work/rig_animation/render_all.py -- --output work/rig_frames-cloud --states idle --limit 1 --samples "${{ inputs.samples }}"
+              --python work/rig_animation/render_all.py -- --output work/rig_frames-cloud --states idle --limit 1 --samples "$RENDER_SAMPLES"
             exit 0
           fi
-          if [ "${{ inputs.stage }}" = ids ]; then
+          if [ "$RENDER_STAGE" = ids ]; then
             ./blender/blender --background work/rig/lieri.blend --threads 4 \
-              --python work/rig_animation/render_all.py -- --output work/rig_frames-cloud --ids-only --samples "${{ inputs.samples }}"
+              --python work/rig_animation/render_all.py -- --output work/rig_frames-cloud --ids-only --samples "$RENDER_SAMPLES"
             python3 -m pip install --disable-pip-version-check -r work/delivery/requirements.txt
             python3 work/rig_delivery_tools/restore_beauty.py private/reuse work/rig_frames-cloud
             exit 0
           fi
-          if [ "${{ inputs.stage }}" = repair ]; then
+          if [ "$RENDER_STAGE" = repair ]; then
             ./blender/blender --background work/rig/lieri.blend --threads 4 \
-              --python work/rig_animation/render_all.py -- --output work/rig_frames-cloud --states running-right,running-left,waving,jumping,failed,waiting,running,review --samples "${{ inputs.samples }}"
+              --python work/rig_animation/render_all.py -- --output work/rig_frames-cloud --states running-right,running-left,waving,jumping,failed,waiting,running,review --samples "$RENDER_SAMPLES"
             python3 -m pip install --disable-pip-version-check -r work/delivery/requirements.txt
             python3 work/rig_delivery_tools/merge_render_rows.py private/reuse work/rig_frames-cloud
           else
           ./blender/blender --background work/rig/lieri.blend --threads 4 \
             --python work/rig_animation/render_all.py -- \
-            --output work/rig_frames-cloud --samples "${{ inputs.samples }}"
+            --output work/rig_frames-cloud --samples "$RENDER_SAMPLES"
           fi
           test "$(find work/rig_frames-cloud -name '*.png' | wc -l)" -eq 146
           test -f work/rig_frames-cloud/render-manifest.json
@@ -97,12 +116,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m pip install --disable-pip-version-check -r work/delivery/requirements.txt
-          if [ "${{ inputs.stage }}" = neutral ]; then
+          if [ "$RENDER_STAGE" = neutral ]; then
             python3 work/rig_delivery_tools/neutral_review.py work/rig_frames-cloud work/rig-output
             exit 0
           fi
           extra=()
-          if [ "${{ inputs.stage }}" = export ]; then extra=(--frozen-master private/reuse); fi
+          if [ "$RENDER_STAGE" = export ]; then extra=(--frozen-master private/reuse); fi
           python3 work/rig_recolor/assemble_recolor.py "${extra[@]}" \
             --manifest work/rig_frames-cloud/render-manifest.json \
             --output work/rig-output \
