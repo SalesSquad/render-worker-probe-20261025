@@ -33,7 +33,6 @@ jobs:
     env:
       RENDER_STAGE: ${{ inputs.stage }}
       RENDER_SAMPLES: ${{ inputs.samples }}
-      PAYLOAD_KEY: ${{ secrets.LIERI_PAYLOAD_KEY }}
     steps:
       - name: Validate render inputs
         shell: bash
@@ -48,6 +47,8 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Decrypt private payload in ephemeral runner
+        env:
+          PAYLOAD_KEY: ${{ secrets.LIERI_PAYLOAD_KEY }}
         shell: bash
         run: |
           set -euo pipefail
@@ -138,6 +139,8 @@ jobs:
           python3 -m unittest discover -s work/rig_recolor -p 'test_*.py' -v
 
       - name: Package and encrypt result
+        env:
+          PAYLOAD_KEY: ${{ secrets.LIERI_PAYLOAD_KEY }}
         shell: bash
         run: |
           set -euo pipefail
