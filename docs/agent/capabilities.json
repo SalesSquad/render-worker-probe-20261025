@@ -5,7 +5,7 @@
       "id": "render-probe.public-documentation",
       "summary": "Locate the publicly documented renderer workflow interfaces without invoking them.",
       "module": "docs/agent/README.md",
-      "operation": "Read the checked-in source documentation only. This entry does not run a workflow, use compute, read payloads or publish results.",
+      "operation": "Read the checked-in source documentation only. This entry does not run a workflow, use compute, read payloads or publish results. Command: sh results.",
       "evidence": [
         "README.md"
       ],
