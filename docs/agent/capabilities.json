@@ -2,10 +2,10 @@
   "schema": "agents.capabilities/v1",
   "capabilities": [
     {
-      "id": "render-probe.public-documentation",
-      "summary": "Locate the publicly documented renderer workflow interfaces without invoking them.",
-      "module": "docs/agent/README.md",
-      "operation": "Read the checked-in source documentation only. This entry does not run a workflow, use compute, read payloads or publish results. Command: sh results.",
+      "id": "render-probe.encrypted-render-reference",
+      "summary": "Finished worker, kept as a worked example of rendering private Blender assets on a public hosted runner: encrypted payload in, encrypted artifact out. The payload key is not in the repository.",
+      "module": "README.md",
+      "operation": "Read .github/workflows/render-encrypted.yml and reuse the pattern with your own payload and secret.",
       "evidence": [
         "README.md"
       ],
