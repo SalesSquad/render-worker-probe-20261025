@@ -14,8 +14,8 @@ file `.lieri-payload-key` on the machine that made the run, so `lieri-payload.ta
 bash .dot/check.sh
 ```
 
-From the root. It verifies that the payload is still ciphertext, that no plaintext asset or key file is tracked and that every
-workflow shell block parses. Nothing is decrypted or rendered. Both workflows are started by hand; nothing runs on merge.
+From the root. It verifies that the payload is still ciphertext, that no tracked file is named like an image,
+model, video, sound, archive, page or key, and that every workflow shell block parses. Nothing is decrypted or rendered. Both workflows are started by hand; nothing runs on merge.
 
 ## Where things are
 
